@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentStore | AI Marketplace</title>
+    
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Syne:wght@700;800;900&family=DM+Sans:wght@400;500;600&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #05050f; color: #f1f5f9; font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(12px) } to { opacity: 1; transform: translateY(0) } }
+        @keyframes pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8) } 50% { opacity: 1; transform: scale(1) } }
+        @keyframes glow { 0%, 100% { opacity: 0.6 } 50% { opacity: 1 } }
+        
+        input::placeholder, textarea::placeholder { color: #334155; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } = Recharts;
+
+        // --- DATA ---
+        const AGENTS = [
+            { id: 1, name: "CopyGenius", category: "Marketing", description: "Generates high-converting ad copy, email campaigns, and landing page content in seconds.", rating: 4.9, calls: 12400, developer: "openai-labs", stars: 3200, badge: "🔥 Trending", color: "#f97316" },
+            { id: 2, name: "CodePilot", category: "Coding", description: "Autonomous code reviewer, bug fixer, and feature builder across 40+ programming languages.", rating: 4.8, calls: 9800, developer: "github-copilot", stars: 5100, badge: "⭐ Top Rated", color: "#6366f1" },
+            { id: 3, name: "ResearchOwl", category: "Research", description: "Deep-dive research agent that reads, synthesizes, and cites sources from across the web.", rating: 4.7, calls: 7200, developer: "perplexity-ai", stars: 2800, badge: "🧠 Smart", color: "#06b6d4" },
+            { id: 4, name: "ProductivityBot", category: "Productivity", description: "Manage tasks, schedule meetings, draft replies, and summarize documents automatically.", rating: 4.6, calls: 6100, developer: "notion-team", stars: 1900, badge: "⚡ Fast", color: "#10b981" },
+            { id: 5, name: "TutorAI", category: "Education", description: "Adaptive learning agent that explains any concept, creates quizzes, and tracks progress.", rating: 4.8, calls: 5400, developer: "khanacademy", stars: 2200, badge: "🎓 Popular", color: "#f59e0b" },
+            { id: 10, name: "PixelForge", category: "Image Creation", description: "Generate stunning images, illustrations, and concept art from text prompts in seconds.", rating: 4.9, calls: 18200, developer: "stability-ai", stars: 6800, badge: "🎨 Hot", color: "#a855f7" },
+            { id: 16, name: "Aria", category: "Virtual Assistant", description: "Your 24/7 AI executive assistant — manages email, calendar, reminders, and to-do lists.", rating: 4.9, calls: 21000, developer: "anthropic-labs", stars: 7200, badge: "🤖 #1 Rated", color: "#22d3ee" }
+        ];
+
+        const CATEGORIES = ["All","Image Creation","Video Editing","Virtual Assistant","Audio & Voice","Marketing","Coding","Research","Productivity","Education","Sales & CRM","Legal & Finance"];
+        
+        const usageData = [ 
+            { day:"Mon", users:1200, calls:4200 }, { day:"Tue", users:1800, calls:6100 }, 
+            { day:"Wed", users:2400, calls:8900 }, { day:"Thu", users:2100, calls:7600 }, 
+            { day:"Fri", users:3100, calls:11200 }, { day:"Sat", users:2800, calls:9800 }, 
+            { day:"Sun", users:3400, calls:12340 } 
+        ];
+
+        const pieData = [
+            { name:"Image Creation", value:24, color:"#a855f7" },
+            { name:"Video Editing", value:18, color:"#fb923c" },
+            { name:"Virtual Assistant", value:20, color:"#22d3ee" },
+            { name:"Coding", value:16, color:"#6366f1" },
+            { name:"Marketing", value:12, color:"#f97316" },
+            { name:"Others", value:10, color:"#64748b" }
+        ];
+
+        const ONBOARDING_STEPS = [
+            { icon:"🔭", title:"Discover AI Agents", desc:"Browse 24+ autonomous agents across 11 categories — like an App Store for AI." },
+            { icon:"⚡", title:"Test Agents Instantly", desc:"Enter any prompt in our live playground and see real AI output in seconds." },
+            { icon:"🔗", title:"Build AI Workflows", desc:"Chain agents together, track usage analytics, and integrate via simple API." }
+        ];
+
+        // --- HELPER COMPONENTS ---
+        function Stars({ r }) { 
+            return <span style={{color:"#fbbf24",fontSize:12,letterSpacing:1}}>{"★".repeat(Math.floor(r))}{"☆".repeat(5-Math.floor(r))}<span style={{color:"#94a3b8",marginLeft:4,fontSize:11}}>{r}</span></span>; 
+        }
+
+        function Navbar({ page, setPage, search, setSearch, favCount }) {
+            return (
+                <nav style={{position:"fixed",top:0,left:0,right:0,zIndex:100,background:"rgba(5,5,15,0.92)",backdropFilter:"blur(20px)",borderBottom:"1px solid rgba(255,255,255,0.06)",display:"flex",alignItems:"center",padding:"0 24px",height:60,gap:16}}>
+                    <div onClick={()=>setPage("home")} style={{cursor:"pointer",display:"flex",alignItems:"center",gap:8}}>
+                        <span style={{fontSize:20}}>⬡</span>
+                        <span style={{fontFamily:"'Syne',sans-serif",fontSize:16,fontWeight:800,color:"#fff",letterSpacing:-0.5}}>AgentStore</span>
+                    </div>
+                    <div style={{flex:1,maxWidth:340,position:"relative"}}>
+                        <span style={{position:"absolute",left:10,top:"50%",transform:"translateY(-50%)",color:"#64748b",fontSize:14}}>⌕</span>
+                        <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search agents..." style={{width:"100%",background:"rgba(255,255,255,0.05)",border:"1px solid rgba(255,255,255,0.1)",borderRadius:8,padding:"6px 10px 6px 28px",color:"#fff",fontSize:12,outline:"none"}}/>
+                    </div>
+                    <div style={{display:"flex",gap:10,marginLeft:"auto",alignItems:"center"}}>
+                        {["home", "dashboard"].map(p => (
+                            <button key={p} onClick={()=>setPage(p)} style={{background:page===p?"rgba(99,102,241,0.2)":"transparent",border:"none",color:page===p?"#a5b4fc":"#94a3b8",borderRadius:6,padding:"5px 11px",cursor:"pointer",fontSize:12,fontWeight:500,textTransform:'capitalize'}}>{p}</button>
+                        ))}
+                        <div style={{color:"#94a3b8",fontSize:12,display:"flex",alignItems:"center",gap:4}}>♥ <span style={{background:"#6366f1",borderRadius:8,padding:"1px 6px",color:"#fff",fontSize:10}}>{favCount}</span></div>
+                    </div>
+                </nav>
+            );
+        }
+
+        function Dashboard({ favCount }) {
+            return (
+                <div style={{maxWidth:1060,margin:"0 auto",padding:"100px 20px 60px", animation: "fadeIn 0.5s ease"}}>
+                    <div style={{marginBottom:32}}>
+                        <h1 style={{fontFamily:"'Syne',sans-serif",fontSize:30,fontWeight:900,color:"#f1f5f9"}}>Analytics Dashboard</h1>
+                        <p style={{color:"#475569",marginTop:5,fontSize:13}}>Real-time platform metrics and usage insights</p>
+                    </div>
+                    
+                    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(200px, 1fr))",gap:13,marginBottom:24}}>
+                        {[["24","Agents Listed","↑ 15"],["3.8k","Active Testers","↑ 520"],["48.2k","Tasks Done","↑ 2.1k"],[favCount,"Your Favorites",""]].map(([v,l,d],i)=>(
+                            <div key={i} style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:13,padding:20}}>
+                                <div style={{color:"#475569",fontSize:9,textTransform:"uppercase",letterSpacing:1.5,marginBottom:6}}>{l}</div>
+                                <div style={{fontFamily:"'Syne',sans-serif",fontSize:28,fontWeight:900,color:"#f1f5f9",marginBottom:3}}>{v}</div>
+                                {d && <div style={{color:"#10b981",fontSize:10}}>{d} this week</div>}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div style={{background:"rgba(255,255,255,0.03)",border:"1px solid rgba(255,255,255,0.08)",borderRadius:13,padding:20, height: 300}}>
+                        <h3 style={{color:"#e2e8f0",fontWeight:700,marginBottom:16,fontSize:13}}>Daily Usage Trend</h3>
+                        <ResponsiveContainer width="100%" height="90%">
+                            <AreaChart data={usageData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)"/>
+                                <XAxis dataKey="day" tick={{fill:"#475569",fontSize:10}} />
+                                <YAxis tick={{fill:"#475569",fontSize:10}} />
+                                <Tooltip contentStyle={{background:"#0f172a",border:"none",borderRadius:6}}/>
+                                <Area type="monotone" dataKey="calls" stroke="#6366f1" fill="rgba(99,102,241,0.2)" />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                </div>
+            );
+        }
+
+        function Homepage({ setPage }) {
+            return (
+                <div style={{paddingTop: 120, textAlign: 'center', animation: 'fadeIn 0.8s ease'}}>
+                    <h1 style={{fontFamily:"'Syne',sans-serif",fontSize:"clamp(40px, 8vw, 80px)", fontWeight: 900, marginBottom: 20}}>
+                        The App Store <br/>
+                        <span style={{background:"linear-gradient(135deg,#6366f1,#a855f7,#ec4899)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent"}}>for AI Agents</span>
+                    </h1>
+                    <p style={{color: '#64748b', maxWidth: 600, margin: '0 auto 40px', lineHeight: 1.6}}>
+                        Discover, test, and integrate the world's most powerful autonomous AI agents.
+                    </p>
+                    <button onClick={() => setPage('dashboard')} style={{background:"linear-gradient(135deg,#6366f1,#8b5cf6)", color:"#fff", border:"none", borderRadius:10, padding:"15px 40px", cursor:"pointer", fontWeight:700, fontSize:16}}>
+                        Go to Dashboard
+                    </button>
+                    
+                    <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20, maxWidth: 1100, margin: '80px auto', padding: '0 20px'}}>
+                        {AGENTS.map(agent => (
+                            <div key={agent.id} style={{background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 16, padding: 24, textAlign: 'left'}}>
+                                <div style={{color: agent.color, fontSize: 10, fontWeight: 800, marginBottom: 8}}>{agent.category.toUpperCase()}</div>
+                                <h3 style={{fontFamily: 'Syne', marginBottom: 10}}>{agent.name}</h3>
+                                <p style={{fontSize: 12, color: '#64748b', marginBottom: 20}}>{agent.description}</p>
+                                <Stars r={agent.rating} />
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        function Onboarding({ onDone }) {
+            const [step, setStep] = useState(0);
+            return (
+                <div style={{height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center'}}>
+                    <div style={{maxWidth: 400, padding: 20, animation: 'fadeIn 0.5s ease'}}>
+                        <div style={{fontSize: 60, marginBottom: 20}}>{ONBOARDING_STEPS[step].icon}</div>
+                        <h2 style={{fontFamily: 'Syne', fontSize: 32, marginBottom: 15}}>{ONBOARDING_STEPS[step].title}</h2>
+                        <p style={{color: '#64748b', marginBottom: 40}}>{ONBOARDING_STEPS[step].desc}</p>
+                        <button onClick={() => step < 2 ? setStep(s => s + 1) : onDone()} style={{background:"#6366f1", color:"#fff", border:"none", borderRadius:8, padding:"12px 30px", cursor:"pointer", fontWeight:700}}>
+                            {step < 2 ? "Next" : "Get Started"}
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+
+        // --- MAIN APP ---
+        function App() {
+            const [page, setPage] = useState("onboarding");
+            const [search, setSearch] = useState("");
+            const [favorites] = useState([1, 2]); // Mock favorites
+
+            return (
+                <div>
+                    {page !== "onboarding" && (
+                        <Navbar page={page} setPage={setPage} search={search} setSearch={setSearch} favCount={favorites.length} />
+                    )}
+                    
+                    {page === "onboarding" && <Onboarding onDone={() => setPage("home")} />}
+                    {page === "home" && <Homepage setPage={setPage} />}
+                    {page === "dashboard" && <Dashboard favCount={favorites.length} />}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
